@@ -1,0 +1,61 @@
+<!doctype html>
+<html lang="uk"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Рофл-щоденник 🤡</title>
+<meta name="claude:search" content="Жартівливий електронний щоденник: ролі вчителя та учня, до 20 людей на кожну. Вчитель ставить рофл-оцінки, учень бачить їх і розклад.">
+<style>
+:root{--bg:#f4f7fd;--card:#fff;--tx:#0d1038;--ac:#c23d6b;--ln:#e3e5ec;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px);color-scheme:light dark}
+@media(prefers-color-scheme:dark){:root:not([data-theme=light]){--bg:#10111c;--card:#1a1c2b;--tx:#eef0ff;--ac:#ef7aa3;--ln:#33364a}}
+:root[data-theme=dark]{--bg:#10111c;--card:#1a1c2b;--tx:#eef0ff;--ac:#ef7aa3;--ln:#33364a}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--tx);font:16px system-ui,sans-serif}
+header{padding:16px;background:linear-gradient(90deg,#eee29c,#b4c5bb,#cc95a5);color:#0d1038;font-weight:800;font-size:20px}
+main{max-width:520px;margin:auto;padding:14px}
+.c{background:var(--card);border:1px solid var(--ln);border-radius:16px;padding:14px;margin-bottom:12px}
+input,select,button{width:100%;font:inherit;padding:12px;margin-top:8px;border-radius:10px;border:1px solid var(--ln);background:var(--card);color:var(--tx)}
+button{background:var(--tx);color:var(--card);font-weight:700}
+h2{margin:0 0 6px}h3{color:var(--ac);border-bottom:2px solid var(--ac);padding-bottom:4px}
+small{opacity:.7}.r{display:flex;justify-content:space-between;gap:8px;padding:8px 0;border-bottom:1px solid var(--ln)}
+</style></head><body>
+<header>🤡 Рофл-щоденник</header><main id="app">Завантаження…</main>
+<script type="module">
+import {initializeApp} from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
+import {getFirestore,doc,setDoc,collection,onSnapshot} from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
+const app=document.getElementById('app'),MAX=20,NAMES={t:'Вчитель',s:'Учень'};
+let db=null,people={},me=null,role,code,view='';
+try{me=localStorage.getItem('me')}catch(e){}
+function el(tag,text,parent,cls){const e=document.createElement(tag);if(text)e.textContent=text;if(cls)e.className=cls;(parent||app).append(e);return e}
+function field(ph,p){const i=el('input','',p);i.placeholder=ph;return i}
+function btn(t,f,p){const b=el('button',t,p);b.onclick=f;return b}
+const count=r=>Object.keys(people).filter(k=>k[0]===r).length;
+function screen(name){view=name;app.textContent='';return el('div','',app,'c')}
+
+function start(){const c=screen('start');el('h2','Ким ти будеш?',c);
+for(const r of ['t','s']){const b=btn(NAMES[r]+' · '+count(r)+'/'+MAX,()=>{role=r;mail()},c);b.disabled=count(r)>=MAX}}
+function mail(){const c=screen('form');el('h2','Реєстрація',c);const i=field('Твоя пошта',c);i.type='email';const m=el('p','',c);
+btn('Отримати код',()=>{if(!/^\S+@\S+\.\S+$/.test(i.value))return m.textContent='Це не схоже на пошту';code=String(1000+Math.random()*9000|0);check()},c);btn('Назад',start,c)}
+function check(){const c=screen('form');el('h2','Введи код',c);el('p','📩 «Лист» прийшов (рофл, тому прямо сюди): '+code,c);const i=field('4 цифри',c);i.inputMode='numeric';const m=el('p','',c);
+btn('Підтвердити',()=>i.value===code?nameForm():m.textContent='Невірний код, двієчнику',c)}
+function nameForm(){const c=screen('form');el('h2','Як тебе звати?',c);const f=['Прізвище','Ім’я','По батькові'].map(p=>field(p,c));el('small','Це побачать усі учасники. Можна вигадане.',c);const m=el('p','',c);
+btn('Увійти',async e=>{const n=f.map(i=>i.value.trim());if(n.some(x=>!x))return m.textContent='Заповни всі три поля';
+let id;for(let k=0;k<MAX&&!id;k++)if(!people[role+k])id=role+k;if(!id)return m.textContent='Місць уже немає';
+e.target.disabled=true;try{const d={name:n.join(' ').slice(0,90),grades:[]};await db.doc('people/'+id).set(d);people[id]=d;me=id;try{localStorage.setItem('me',id)}catch(x){}diary()}catch(x){e.target.disabled=false;m.textContent='Не збереглося. Перевір правила Firestore.'}},c)}
+
+function diary(){const c=screen('diary'),p=people[me];el('h2',p.name,c);el('small',NAMES[me[0]],c);
+if(me[0]==='s'){el('h3','Мої оцінки',c);if(!p.grades.length)el('p','Поки пусто. Живи спокійно.',c);
+for(const g of p.grades){const r=el('div','',c,'r');el('span',g.s,r);el('b',g.v,r)}
+const d=el('div','',app,'c');el('h3','Розклад',d);
+['Сон із відкритими очима','Алгебра страждань','Мемознавство','Контрольна без попередження','Фізкультура до буфету'].forEach((s,k)=>{const r=el('div','',d,'r');el('span',(k+1)+'. '+s,r)})}
+else{el('h3','Поставити оцінку',c);const who=el('select','',c);
+for(const k in people)if(k[0]==='s')el('option',people[k].name,who).value=k;
+if(!who.length)return void el('p','Ще немає жодного учня.',c);
+const s=field('Предмет або за що',c),v=field('Оцінка (1–12 або 💀)',c),m=el('p','',c);s.maxLength=60;v.maxLength=6;
+btn('Поставити',async()=>{const k=who.value;if(!s.value||!v.value)return m.textContent='Заповни обидва поля';
+const d={name:people[k].name,grades:[{s:s.value,v:v.value},...people[k].grades].slice(0,30)};
+try{await db.doc('people/'+k).set(d);m.textContent='Записано в журнал ✔';s.value=v.value=''}catch(x){m.textContent='Не вдалося зберегти'}},c)}}
+
+const fb=getFirestore(initializeApp({apiKey:"AIzaSyCjELzRpBVzlSRCJP_X8b8I2DfkO9XG_7E",authDomain:"nzua-f689b.firebaseapp.com",projectId:"nzua-f689b",appId:"1:886032948140:web:4d0c06543a871d0a96b809"}));
+db={doc:p=>({set:d=>setDoc(doc(fb,p),d)})};
+onSnapshot(collection(fb,'people'),q=>{people={};q.docs.forEach(d=>people[d.id]=d.data());
+if(view==='form')return;
+if(me&&people[me]){if(view!=='diary'||me[0]==='s')diary()}else if(!q.metadata.fromCache||q.docs.length)start()},e=>app.textContent='Помилка бази: '+e.code);
+</script></body></html>
